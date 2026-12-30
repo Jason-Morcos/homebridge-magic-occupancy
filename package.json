@@ -27,5 +27,15 @@
   "funding": {
     "type": "github",
     "url": "https://github.com/sponsors/Jason-Morcos"
-  }
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "homebridge": "2.6.0"
+  },
+  "files": [
+    "index.js",
+    "config.schema.json"
+  ]
 }

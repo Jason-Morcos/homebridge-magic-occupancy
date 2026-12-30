@@ -2,7 +2,15 @@
 [![npm version](https://badge.fury.io/js/homebridge-magic-occupancy.svg)](https://badge.fury.io/js/homebridge-magic-occupancy)
 [![verified-by-homebridge](https://badgen.net/badge/homebridge/verified/purple)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
 
-**IF YOU ARE AN EXISTING USER OF HOMEBRIDGE-MAGIC-OCCUPANCY v2, DO NOT UPDATE TO v3 OF THIS PLUGIN UNLESS YOU ARE OKAY WITH YOUR PREVIOUS SETTINGS FOR THIS PLUGIN  BEING RESET TO DEFAULTS WHICH WILL LOSE ANY AUTOMATIONS YOU SET UP IN THE HOME APP BASED ON v2 SWITCHES AND SENSORS. v3 IS A SIGNIFICANT REWRITE AND OFFERS DIFFERENT OPTIONS THAN v2 WHICH ARE VERY POWERFUL BUT REQUIRE A MANUAL UPGRADE**
+**Magic Occupancy v4 is the only supported plugin version.** If you use
+Homebridge 2 with Magic Occupancy v2, the plugin can prevent Homebridge from
+starting. Upgrade directly to the latest v4 release.
+
+**Upgrading from v2 requires a manual migration.** Back up Homebridge and
+record any Home app automations that use this plugin before upgrading.
+The switch layout changed in v3. In v4, configure your switches by name
+using the [example below](#example-configjson), then check each automation
+and recreate any that lost their switch or sensor.
 
 _This plugin allows you to create complex automations leveraging motion sensors and switches in tandem, helpful for making your lights feel like "magic". If you want the bathroom fan to turn off a few minutes after the lights, this plugin is for you. If you want the lights in your house to turn on when you're pulling up to the driveway and then stay on as long as you're walking around the house, this plugin is for you. If you want your lights to stay on for a few minutes if triggered by motion or forever if triggered manually by a light switch, this plugin is for you. Now go automate some magic!_
 
@@ -111,3 +119,15 @@ When the Hallway Lights are turned on by the motion sensor, they automatically t
 
 These automations add the fancy elements of turning on the hallway lights when the garage opens, keeping the hallway lights on for longer if they're already on and the kitchen lights turn on, and keeping the hallway lights on as long as the dining room lights are on (if the hallway lights are already on).
 Fancy!
+
+## Testing
+
+With Node.js 24, run `npm ci` and `npm test`. The tests use Homebridge's
+plugin manager and accessory loader with temporary storage and a simulated
+clock. They load only this checkout and never advertise a bridge or pair
+with HomeKit.
+
+CI tests Homebridge 1.11.4, 2.0.0, the locked development version and the
+latest 2.x across Node.js 22, 24 and 26. To reproduce a compatibility job,
+run `npm install --no-save homebridge@1.11.4` after `npm ci`, substituting
+the desired version, then run `npm test` again.
