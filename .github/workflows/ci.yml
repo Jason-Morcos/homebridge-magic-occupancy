@@ -2,8 +2,9 @@ name: Homebridge CI
 
 on:
   pull_request:
+    branches: [master]
   push:
-    branches: [master, maintenance/2.2.x]
+    branches: [master]
   workflow_dispatch:
 
 permissions:
