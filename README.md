@@ -111,3 +111,15 @@ When the Hallway Lights are turned on by the motion sensor, they automatically t
 
 These automations add the fancy elements of turning on the hallway lights when the garage opens, keeping the hallway lights on for longer if they're already on and the kitchen lights turn on, and keeping the hallway lights on as long as the dining room lights are on (if the hallway lights are already on).
 Fancy!
+
+## Testing
+
+With Node.js 24, run `npm ci` and `npm test`. The tests use Homebridge's
+plugin manager and accessory loader with temporary storage and a simulated
+clock. They load only this checkout and never advertise a bridge or pair
+with HomeKit.
+
+CI tests Homebridge 1.11.4, 2.0.0, the locked development version and the
+latest 2.x across Node.js 22, 24 and 26. To reproduce a compatibility job,
+run `npm install --no-save homebridge@1.11.4` after `npm ci`, substituting
+the desired version, then run `npm test` again.
