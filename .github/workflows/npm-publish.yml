@@ -1,33 +1,29 @@
-# This workflow will run tests using node and then publish a package to GitHub Packages when a release is created
-# For more information see: https://help.github.com/actions/language-and-framework-guides/publishing-nodejs-packages
-
+# Use the repository's npm trusted publisher, keeping 4.x on the latest tag.
 name: Node.js Package
 
 on:
   release:
     types: [created]
 
-jobs:
-  build:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-node@v2
-        with:
-          node-version: 12
-      - run: npm ci
-      - run: npm test
+permissions:
+  contents: read
+  id-token: write
 
-  publish-npm:
-    needs: build
+jobs:
+  publish:
+    if: startsWith(github.ref, 'refs/tags/2.2.')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v2
-      - uses: actions/setup-node@v2
+      - uses: actions/checkout@v6
         with:
-          node-version: 12
-          registry-url: https://registry.npmjs.org/
-      - run: npm ci
-      - run: npm publish
-        env:
-          NODE_AUTH_TOKEN: ${{secrets.npm_token}}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+          package-manager-cache: false
+      - run: test "$GITHUB_REF_NAME" = "$(node -p "require('./package.json').version")"
+      - run: npm install -g npm@^11.5.1
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - run: npm publish --access public --tag legacy

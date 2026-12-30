@@ -1,6 +1,5 @@
 "use strict";
 
-var inherits = require("util").inherits;
 var Service, Characteristic, HomebridgeAPI;
 
 // OccupancyTriggerSwitch is 100% based on https://github.com/nfarina/homebridge-dummy
@@ -10,58 +9,6 @@ module.exports = function (homebridge) {
   Characteristic = homebridge.hap.Characteristic;
   HomebridgeAPI = homebridge;
 
-  /**
-   * Characteristic "Time Remaining"
-   */
-  Characteristic.TimeRemaining = function () {
-    Characteristic.call(
-      this,
-      "Time Remaining",
-      "2000006D-0000-1000-8000-0026BB765291"
-    );
-    this.setProps({
-      format: Characteristic.Formats.UINT64,
-      unit: Characteristic.Units.SECONDS,
-      maxValue: 3600,
-      minValue: 0,
-      minStep: 1,
-      perms: [
-        Characteristic.Perms.READ,
-        Characteristic.Perms.WRITE,
-        Characteristic.Perms.NOTIFY,
-      ],
-    });
-    this.value = this.getDefaultValue();
-  };
-  inherits(Characteristic.TimeRemaining, Characteristic);
-  Characteristic.TimeRemaining.UUID = "2000006D-0000-1000-8000-0026BB765291";
-
-  /**
-   * Characteristic "Timeout Delay"
-   */
-  Characteristic.TimeoutDelay = function () {
-    Characteristic.call(
-      this,
-      "Post-Activity Timeout Delay",
-      "2100006D-0000-1000-8000-0026BB765291"
-    );
-    this.setProps({
-      format: Characteristic.Formats.UINT64,
-      unit: Characteristic.Units.SECONDS,
-      maxValue: 3600,
-      minValue: 0,
-      minStep: 1,
-      perms: [
-        Characteristic.Perms.READ,
-        Characteristic.Perms.WRITE,
-        Characteristic.Perms.NOTIFY,
-      ],
-    });
-    this.value = this.getDefaultValue();
-  };
-  inherits(Characteristic.TimeoutDelay, Characteristic);
-  Characteristic.TimeoutDelay.UUID = "2100006D-0000-1000-8000-0026BB765291";
-
   // Register
   homebridge.registerAccessory(
     "homebridge-magic-occupancy",
@@ -69,6 +16,26 @@ module.exports = function (homebridge) {
     MagicOccupancy
   );
 };
+
+// Keep the v2.2 timer UUIDs and write permissions for existing automations.
+function timerCharacteristic(name, uuid) {
+  const hap = HomebridgeAPI.hap;
+  const formats = hap.Formats || Characteristic.Formats;
+  const units = hap.Units || Characteristic.Units;
+  const perms = hap.Perms || Characteristic.Perms;
+  return new Characteristic(name, uuid, {
+    format: formats.UINT64,
+    unit: units.SECONDS,
+    maxValue: 3600,
+    minValue: 0,
+    minStep: 1,
+    perms: [
+      perms.PAIRED_READ || perms.READ,
+      perms.PAIRED_WRITE || perms.WRITE,
+      perms.NOTIFY,
+    ],
+  });
+}
 
 class MagicOccupancy {
   constructor(log, config) {
@@ -103,29 +70,29 @@ class MagicOccupancy {
       .setCharacteristic(Characteristic.SerialNumber, "JmoMagicOccupancySwitch");
     this.masterShutoffService = null;
 
-    this.occupancyService.addCharacteristic(Characteristic.TimeoutDelay);
-    this.occupancyService.setCharacteristic(
-      Characteristic.TimeoutDelay,
-      this.stayOccupiedDelay
+    const delay = timerCharacteristic(
+      "Post-Activity Timeout Delay",
+      "2100006D-0000-1000-8000-0026BB765291"
     );
-    this.occupancyService
-      .getCharacteristic(Characteristic.TimeoutDelay)
-      .on("change", (event) => {
-        this.log("Setting stay occupied delay to:", event.newValue);
-        this.stayOccupiedDelay = event.newValue;
-      });
+    this.occupancyService.addCharacteristic(delay);
+    delay.setValue(this.stayOccupiedDelay);
+    delay.on("change", (event) => {
+      this.log("Setting stay occupied delay to:", event.newValue);
+      this.stayOccupiedDelay = event.newValue;
+    });
 
-    this.occupancyService.addCharacteristic(Characteristic.TimeRemaining);
-    this.occupancyService.setCharacteristic(Characteristic.TimeRemaining, 0);
-
-    this.occupancyService
-      .getCharacteristic(Characteristic.TimeRemaining)
-      .on("change", (event) => {
-        if (event.newValue === 0 && event.oldValue > 0) {
-          this.log('Cancel timer and set occupancy to "NotDetected"');
-          this.setOccupancyNotDetected();
-        }
-      });
+    this.timeRemaining = timerCharacteristic(
+      "Time Remaining",
+      "2000006D-0000-1000-8000-0026BB765291"
+    );
+    this.occupancyService.addCharacteristic(this.timeRemaining);
+    this.timeRemaining.setValue(0);
+    this.timeRemaining.on("change", (event) => {
+      if (event.newValue === 0 && event.oldValue > 0) {
+        this.log('Cancel timer and set occupancy to "NotDetected"');
+        this.setOccupancyNotDetected();
+      }
+    });
 
     this.cacheDirectory = HomebridgeAPI.user.persistPath();
     this.storage = require("node-persist");
@@ -225,10 +192,7 @@ class MagicOccupancy {
           newValue = Math.round(this._timer_delay - elapsed);
 
         if (newValue !== this._interval_last_value) {
-          this.occupancyService.setCharacteristic(
-            Characteristic.TimeRemaining,
-            newValue
-          );
+          this.timeRemaining.setValue(newValue);
           this._interval_last_value = newValue;
         }
       }, 250);
@@ -261,10 +225,7 @@ class MagicOccupancy {
       Characteristic.OccupancyDetected.OCCUPANCY_DETECTED
     );
     if (this.stayOccupiedDelay) {
-      this.occupancyService.setCharacteristic(
-        Characteristic.TimeRemaining,
-        this.stayOccupiedDelay
-      );
+      this.timeRemaining.setValue(this.stayOccupiedDelay);
     }
 
     if(this.maxOccupationTimeout > 0 && this._max_occupation_timer == null) {
@@ -284,7 +245,7 @@ class MagicOccupancy {
       Characteristic.OccupancyDetected.OCCUPANCY_NOT_DETECTED
     );
     if (this.stayOccupiedDelay) {
-      this.occupancyService.setCharacteristic(Characteristic.TimeRemaining, 0);
+      this.timeRemaining.setValue(0);
     }
 
     if(this.maxOccupationTimeout > 0 && this._max_occupation_timer == null) {
@@ -302,20 +263,11 @@ class MagicOccupancy {
     }
 
     //Turn all switches off
-    var shutoff_switch = (aSwitch) => {
-      aSwitch
-        .getCharacteristic(Characteristic.On)
-        .getValue(function(err, value) {
-          if (!err && value) {
-            aSwitch.setCharacteristic(Characteristic.On, false);
-          }
-        });
-    }
-    for (let i = 0; i < this.switchServices.length; i += 1) {
-      shutoff_switch(this.switchServices[i]);
-    }
-    for (let i = 0; i < this.stayOnServices.length; i += 1) {
-      shutoff_switch(this.stayOnServices[i]);
+    for (const service of [...this.switchServices, ...this.stayOnServices]) {
+      const on = service.getCharacteristic(Characteristic.On);
+      if (on.value) {
+        on.setValue(false);
+      }
     }
   }
 
@@ -327,66 +279,25 @@ class MagicOccupancy {
   checkOccupancy() {
     this.log.debug(`checking occupancy. Total: ${this.switchServices.length}`);
 
-    var switchesToCheck = [];
-    switchesToCheck.push(...this.switchServices);
-    //Stay-on switches only honored if we're already on
-    if(this._last_occupied_state === true) {
-      switchesToCheck.push(...this.stayOnServices);
+    // These local switches have no GET handlers. HAP holds their current
+    // values, and Homebridge 2 no longer exposes getValue(callback).
+    const previousOccupiedState = this._last_occupied_state;
+    const switchesToCheck = previousOccupiedState
+      ? this.switchServices.concat(this.stayOnServices)
+      : this.switchServices;
+    const occupiedSwitchCount = switchesToCheck.filter(
+      service => service.getCharacteristic(Characteristic.On).value
+    ).length;
+
+    if (occupiedSwitchCount > 0) {
+      this.setOccupancyDetected();
+    } else if (this._timer === null) {
+      this.startUnoccupiedDelay();
     }
 
-    /* callback for when all the switchServices values have been returned */
-    var return_occupancy = (occupiedSwitchCount) => {
-      const previousOccupiedState = this._last_occupied_state;
-
-      if (occupiedSwitchCount > 0) {
-        this.setOccupancyDetected();
-      } else if (this._timer === null) {
-        this.startUnoccupiedDelay();
-      }
-
-      this.log(
-        `checkOccupancy result: ${occupiedSwitchCount}. Previous occupied state: ${previousOccupiedState}, current: ${this._last_occupied_state}`
-      );
-
-    };
-
-    /*
-        callback when we check a switchServices value. keeps track of the switchServices
-        returned value and decides when to finish the function
-      */
-    var remainingCount = switchesToCheck.length;
-    var occupiedSwitchCount = 0;
-    var set_occupancy_switch_value_result = (value) => {
-      this.log.debug(`Remaining Switches: ${remainingCount}, value: ${value}`);
-      remainingCount -= 1;
-      if (value) {
-        occupiedSwitchCount += 1;
-      }
-
-      if (remainingCount == 0) {
-        return_occupancy(occupiedSwitchCount);
-      }
-    };
-
-    /* look at all the trigger switchServices "on" characteristic and return to callback */
-    for (let i = 0; i < switchesToCheck.length; i += 1) {
-      switchesToCheck[i]
-          .getCharacteristic(Characteristic.On)
-          .getValue(function(err, value) {
-            if (!err) {
-              set_occupancy_switch_value_result(value);
-            } else {
-              this.log(
-                `ERROR GETTING VALUE ${err}`
-              );
-              set_occupancy_switch_value_result(false);
-            }
-          });
-    }
-
-    if(switchesToCheck.length == 0) {
-      return_occupancy(0);
-    }
+    this.log(
+      `checkOccupancy result: ${occupiedSwitchCount}. Previous occupied state: ${previousOccupiedState}, current: ${this._last_occupied_state}`
+    );
   }
 
   /**

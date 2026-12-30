@@ -1,6 +1,6 @@
 {
   "name": "homebridge-magic-occupancy",
-  "version": "2.2.4",
+  "version": "2.2.5",
   "description": "Occupancy sensor linked to several trigger types to allow customizable situations: https://github.com/Jason-Morcos/homebridge-magic-occupancy",
   "main": "index.js",
   "license": "GPL-3.0",
@@ -15,7 +15,7 @@
   ],
   "repository": {
     "type": "git",
-    "url": "https://github.com/Jason-Morcos/homebridge-magic-occupancy.git"
+    "url": "git+https://github.com/Jason-Morcos/homebridge-magic-occupancy.git"
   },
   "engines": {
     "homebridge": ">=0.2.5"
@@ -26,5 +26,18 @@
   "funding": {
     "type": "github",
     "url": "https://github.com/sponsors/Jason-Morcos"
-  }
+  },
+  "publishConfig": {
+    "tag": "legacy"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "homebridge": "2.6.0"
+  },
+  "files": [
+    "index.js",
+    "config.schema.json"
+  ]
 }

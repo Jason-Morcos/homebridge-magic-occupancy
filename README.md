@@ -3,9 +3,17 @@
 [![verified-by-homebridge](https://badgen.net/badge/homebridge/verified/purple)](https://github.com/homebridge/homebridge/wiki/Verified-Plugins)
 
 
-## How to install
+## Upgrading from plugin 2.2.4
 
- ```sudo npm install -g homebridge-magic-occupancy```
+This maintenance branch keeps the count-based switch configuration and
+HomeKit identifiers from 2.2.4. It fixes the startup crash on Homebridge 2.
+Back up Homebridge first. Keep your bridge pairing, accessory name, switch
+counts and existing configuration. Do not remove and re-add the accessory.
+
+Once published, select **2.2.5** explicitly in Homebridge UI. For a global
+npm installation use `npm install -g homebridge-magic-occupancy@2.2.5`.
+Restart Homebridge and verify your automations. An unversioned install
+selects the newer plugin with a different switch layout.
 
 ## Example config.json:
   **I recommend configuring the switch via the Homebridge X UI.** However, you may configure the plugin manually via config.json
@@ -102,3 +110,15 @@ When the Hallway Lights are turned on by the motion sensor, they automatically t
 
 These automations add the fancy elements of turning on the hallway lights when the garage opens, keeping the hallway lights on for longer if they're already on and the kitchen lights turn on, and keeping the hallway lights on as long as the dining room lights are on (if the hallway lights are already on).
 Fancy!
+
+## Testing
+
+With Node.js 24, run `npm ci` and `npm test`. The tests use Homebridge's
+plugin manager and accessory loader with temporary storage and a simulated
+clock. They load only this checkout and never advertise a bridge or pair
+with HomeKit.
+
+CI tests Homebridge 1.11.4, 2.0.0, the locked development version and the
+latest 2.x across Node.js 22, 24 and 26. To reproduce a compatibility job,
+run `npm install --no-save homebridge@1.11.4` after `npm ci`, substituting
+the desired version, then run `npm test` again.
